@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IPA Finder</title>
+<style>
+:root {
+  color-scheme: light;
+  --page:#f2f2f7; --sheet:#fff; --ink:#19191c; --muted:#595963;
+  --line:#dcdce2; --edge:#81818b; --action:#0057bd; --on-action:#fff;
+  --hover:#e9f2ff; --press:#d8e8ff; --folder:#177adc; --tab:#74bfff;
+}
+:root[data-theme="dark"] {
+  color-scheme:dark;
+  --page:#101012; --sheet:#1e1e22; --ink:#fafafa; --muted:#bdbdc8;
+  --line:#3b3b40; --edge:#92929f; --action:#87c3ff; --on-action:#08182b;
+  --hover:#252f3e; --press:#303d50; --folder:#54aaff; --tab:#a2d4ff;
+}
+* {box-sizing:border-box}
+[hidden] {display:none!important}
+body {margin:0; background:var(--page); color:var(--ink); font:1rem/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI Variable Text','Segoe UI',sans-serif; letter-spacing:-.012em; overflow-wrap:anywhere}
+main {width:min(46rem,92%); margin:clamp(1.25rem,6vh,4.75rem) auto; padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,p {margin:0}
+header,.bar,.links {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.5rem}
+h1 {font-size:clamp(2rem,1.6rem + 2vw,2.55rem); line-height:1.12; letter-spacing:-.045em}
+button,input,a {font:inherit; letter-spacing:inherit; min-height:44px; min-width:44px; color:inherit}
+button,a {border:0; padding:0; background:transparent; cursor:pointer; border-radius:.5rem}
+button:disabled {cursor:not-allowed; opacity:.65}
+:focus-visible {outline:3px solid var(--action); outline-offset:3px}
+#theme {display:grid; place-items:center; border-radius:50%}
+#theme::before {content:''; width:1.1rem; height:1.1rem; border-radius:50%; border:2px solid; box-shadow:inset .55rem 0 currentColor}
+#theme[aria-pressed=true]::before {box-shadow:inset -.55rem 0 currentColor}
+form {margin:1.4rem 0 1.65rem}
+label {display:block; margin-bottom:.45rem; font-weight:500; font-size:.9375rem; color:var(--muted)}
+.search {display:flex; gap:.65rem; flex-wrap:wrap}
+.field {flex:1 1 11rem; min-width:0; position:relative}
+.field svg {position:absolute; top:50%; left:.85rem; transform:translateY(-50%); color:var(--muted); pointer-events:none}
+input {width:100%; min-height:3rem; padding:.6rem .75rem .6rem 2.55rem; background:var(--sheet); border:1px solid var(--edge); border-radius:.75rem; font-size:max(16px,1.0625rem); appearance:none}
+input::placeholder {color:var(--muted); opacity:1}
+input:hover {border-color:var(--action)}
+.search button {padding:.55rem 1.05rem; font-weight:600; background:var(--action); color:var(--on-action); border-radius:.7rem; flex:1 0 auto}
+.search button:hover {background:var(--ink);color:var(--sheet)}
+.search button:active {background:var(--muted);color:var(--sheet)}
+h2,#status {font-size:1.17rem; line-height:1.35; font-weight:650; letter-spacing:-.023em}
+#browse h2 {margin:0 0 .7rem .12rem}
+.list {background:var(--sheet); border-radius:.95rem}
+[data-project] {position:relative; display:flex; gap:.92rem; width:100%; align-items:center; text-align:left; padding:.8rem 1rem; border-radius:0; min-height:3.85rem}
+[data-project]:first-child {border-radius:.95rem .95rem 0 0}
+[data-project]:last-child {border-radius:0 0 .95rem .95rem}
+[data-project]+button::before {content:''; position:absolute; inset:0 0 auto 4.05rem; border-top:1px solid var(--line)}
+[data-project]::after {content:''; width:.46rem; height:.46rem; transform:rotate(45deg); border:solid var(--muted); border-width:2px 2px 0 0; flex:none; margin-right:.15rem}
+.folder {width:2.12rem; height:1.6rem; display:block; position:relative; flex:none; background:var(--tab); border-radius:.23rem; margin-top:.18rem}
+.folder::before,.folder::after {content:''; position:absolute; left:0}
+.folder::before {background:var(--tab); top:-.18rem; width:46%; height:.33rem; border-radius:.18rem .25rem 0 0}
+.folder::after {inset:.22rem 0 0; background:var(--folder); border-radius:.17rem .17rem .23rem .23rem}
+.entry {display:grid; gap:.1rem; flex:1; min-width:0}
+.entry b,h3 {font-size:1.0625rem; font-weight:600; line-height:1.32; letter-spacing:-.018em; margin:0}
+small,.details,footer {color:var(--muted); font-size:.9rem; font-weight:400}
+#theme:hover,[data-project]:hover,#back:hover,a:hover {background:var(--hover)}
+#theme:active,[data-project]:active,#back:active,a:active {background:var(--press)}
+#back,a {display:inline-flex; align-items:center; justify-content:center; color:var(--action); font-weight:550; padding:0 .5rem; font-size:.95rem; text-decoration:none}
+#back:hover,a:hover {text-decoration:underline}
+.bar {margin-bottom:.6rem}
+.bar h2 {flex:1 1 10rem; min-width:0}
+.bar:has(#status:empty) {margin:0}
+#status:empty {display:none}
+#notice {color:var(--muted); margin:0 0 1rem; font-size:.94rem}
+#notice strong {color:var(--ink)}
+article {padding:1rem; display:grid; gap:.5rem; align-items:center}
+article+article {border-top:1px solid var(--line)}
+article>div {min-width:0}
+.details {margin-top:.22rem; font-variant-numeric:tabular-nums}
+.links {justify-content:flex-start; margin-left:-.5rem}
+.links a:last-child {background:var(--hover); padding-inline:.8rem}
+.links a:last-child:hover {background:var(--press)}
+.links a:last-child:active {background:var(--action);color:var(--on-action)}
+footer {padding:1rem .15rem; line-height:1.48}
+@media(min-width:33rem) {
+  main {width:min(46rem,89%)}
+  .entry {grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.75rem}
+  .entry small {text-align:right}
+  .search button {flex:none; padding-inline:1.55rem}
+  [data-project] {padding-block:1rem}
+}
+@media(min-width:43rem) {
+  article {grid-template-columns:minmax(0,1fr) auto; padding:1.25rem; gap:1.25rem}
+  .links {margin-left:0}
+}
+@media(forced-colors:active) {
+  button,a {border:1px solid ButtonText}
+  #theme::before {content:'◐'; border:0; width:auto; height:auto}
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>IPA Finder</h1>
+    <button type="button" id="theme" aria-label="Dark mode" aria-pressed="false" title="Dark mode"></button>
+  </header>
+  <form role="search">
+    <label for="query">App name or GitHub repository</label>
+    <div class="search">
+      <div class="field">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input id="query" type="search" enterkeyhint="search" maxlength="100" placeholder="Delta or utmapp/UTM" autocomplete="off" spellcheck="false" autocapitalize="none">
+      </div>
+      <button type="submit">Search</button>
+    </div>
+  </form>
+  <section id="browse" aria-labelledby="folders">
+    <h2 id="folders">Browse by app</h2>
+    <div class="list">
+      <button type="button" data-project="AltStore"></button>
+      <button type="button" data-project="Delta"></button>
+      <button type="button" data-project="PPSSPP"></button>
+      <button type="button" data-project="Provenance"></button>
+      <button type="button" data-project="SideStore"></button>
+      <button type="button" data-project="UTM"></button>
+    </div>
+  </section>
+  <div class="bar">
+    <h2><span id="status" role="status" aria-atomic="true"></span></h2>
+    <button type="button" id="back" hidden>All apps</button>
+  </div>
+  <p id="notice" hidden><strong>Not scanned.</strong> Check the GitHub release before downloading.</p>
+  <section class="list" aria-label="Search results" id="results"></section>
+  <footer>IPA Finder searches public GitHub releases and doesn’t scan files for malware.</footer>
+</main>
+<script id="engine">
+const projects = new Map([
+  ['utm','utmapp/UTM'], ['utmse','utmapp/UTM'], ['delta','rileytestut/Delta'],
+  ['deltaemulator','rileytestut/Delta'], ['sidestore','SideStore/SideStore'],
+  ['altstore','altstoreio/AltStore'], ['ppsspp','hrydgard/ppsspp'],
+  ['provenance','Provenance-Emu/Provenance']
+]);
+const key = text => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+
+function releaseFiles(repo, releases, match) {
+  const base = `https://github.com/${repo}/releases/`.toLowerCase();
+  for (const release of releases) {
+    if (release.draft || release.prerelease || !release.html_url?.toLowerCase().startsWith(base+'tag/')) continue;
+    const files = release.assets.filter(a =>
+      a.state === 'uploaded' && a.size > 0 && /\.ipa$/i.test(a.name) &&
+      !/(visionos|tvos|watchos)/i.test(a.name) && !/[\u202a-\u202e\u2066-\u2069]/.test(a.name) &&
+      a.browser_download_url?.toLowerCase().startsWith(base+'download/') &&
+      key(a.name.slice(0,-4)).includes(match)
+    ).map(a => ({repo, name:a.name, size:a.size, version:release.tag_name,
+      page:release.html_url, url:a.browser_download_url, published:release.published_at}));
+    if (files.length) return files.sort((a,b) => a.name.length-b.name.length);
+  }
+  return [];
+}
+
+async function findIPAs(input, request=fetch) {
+  const query = input.trim();
+  const name = query.includes('/') ? query : query.replace(/\.ipa$/i,'').trim();
+  const term = key(name);
+  const explicit = /^[a-z0-9-]+\/(?!\.{1,2}$)[\w.-]+$/i.test(name);
+  if (!term || name.length>100 || (name.includes('/') && !explicit)) throw Error('Enter an app name or owner/repository.');
+  const api = 'https://api.github.com';
+  async function get(path) {
+    const response = await request(api+path,{credentials:'omit',signal:AbortSignal.timeout(12000)});
+    if (response.status===429 || response.status===403) throw Error('GitHub limited or denied this search. Try again later.');
+    if (response.status===404) throw Error('Public repository not found. Check the owner and name.');
+    if (!response.ok) throw Error(`GitHub returned ${response.status}. Try again later.`);
+    return response.json();
+  }
+  const project = explicit ? name : projects.get(term);
+  let repos;
+  if (project) repos = [project];
+  else {
+    const query = new URLSearchParams({q:`${term} in:name fork:false`,per_page:30});
+    const results = await get('/search/repositories?'+query);
+    const rank = r => 2 * Number(/\b(ios|ipa|iphone|ipad|sideloading)\b/i.test([r.name,r.description,r.topics].join(' ')))
+      + Number(key(r.full_name.split('/')[1]) === term);
+    repos = results.items.filter(r => !r.fork && !r.disabled && key(r.full_name.split('/')[1]).includes(term))
+      .sort((a,b)=>rank(b)-rank(a)).slice(0,4).map(r=>r.full_name);
+  }
+  const files = [];
+  const match = project && term!=='utmse' ? '' : term;
+  for (const repo of repos) {
+    const releases = await get(`/repos/${repo}/releases?per_page=10`);
+    files.push(...releaseFiles(repo,releases,match));
+  }
+  return {files,checked:repos.length};
+}
+</script>
+<script>
+const form=document.querySelector('form'), input=document.querySelector('#query');
+const feedback=document.querySelector('#status'), output=document.querySelector('#results');
+const cache=new Map();
+function add(parent,tag,text='') {
+  const element=document.createElement(tag);
+  element.textContent=text;
+  parent.append(element);
+  return element;
+}
+function render(file) {
+  const row=add(output,'article'), info=add(row,'div');
+  add(info,'h3',file.name);
+  add(info,'div',file.repo).className='details';
+  const size=(file.size/1e6).toFixed(1)+' MB';
+  const date=new Date(file.published).toLocaleDateString(undefined,{dateStyle:'medium'});
+  add(info,'div',`${file.version} · ${size} · ${date}`).className='details';
+  const links=add(row,'div');
+  links.className='links';
+  for(const [text,href] of [['View release',file.page],['Download IPA',file.url]]) {
+    const a=add(links,'a',text);
+    a.href=href; a.target='_blank'; a.rel='noopener noreferrer';
+    a.setAttribute('aria-label',text+' for '+file.name+' from '+file.repo);
+  }
+}
+const browse = document.querySelector('#browse');
+const back = document.querySelector('#back');
+const theme = document.querySelector('#theme');
+const notice = document.querySelector('#notice');
+const footer = document.querySelector('footer');
+let active, lastFolder;
+
+function setTheme(dark) {
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  theme.setAttribute('aria-pressed',String(dark));
+  theme.title = dark ? 'Use light mode' : 'Use dark mode';
+}
+setTheme(matchMedia('(prefers-color-scheme: dark)').matches);
+theme.onclick = () => setTheme(document.documentElement.dataset.theme !== 'dark');
+
+for (const button of document.querySelectorAll('[data-project]')) {
+  const label = button.dataset.project;
+  const folder = add(button,'span');
+  folder.className = 'folder';
+  folder.setAttribute('aria-hidden','true');
+  const entry = add(button,'span');
+  entry.className = 'entry';
+  add(entry,'b',label);
+  add(entry,'small',projects.get(key(label)));
+  button.onclick = () => {
+    lastFolder = button;
+    input.value = label;
+    form.requestSubmit();
+    back.focus({preventScroll:true});
+    window.scrollTo(0,0);
+  };
+}
+function showFolders() {
+  active?.abort();
+  output.replaceChildren();
+  feedback.textContent = '';
+  back.hidden = notice.hidden = true;
+  footer.hidden = browse.hidden = false;
+}
+back.onclick = () => {
+  input.value = '';
+  showFolders();
+  (lastFolder || input).focus();
+  lastFolder = null;
+};
+input.oninput = () => { lastFolder = null; showFolders(); };
+document.addEventListener('keydown', event => {
+  if(event.key === 'Escape' && !event.isComposing && !back.hidden) {
+    event.preventDefault();
+    back.click();
+  }
+});
+form.onsubmit=async event=>{
+  event.preventDefault();
+  active?.abort();
+  const search=active=new AbortController();
+  const query=input.value.trim(), id=query.toLowerCase();
+  output.replaceChildren();
+  notice.hidden = browse.hidden = footer.hidden = true;
+  back.hidden = false;
+  feedback.textContent='Checking GitHub releases…';
+  try {
+    let result=cache.get(id);
+    if (!result || Date.now()-result.time>300000) {
+      result=await findIPAs(query,(url,opts)=>fetch(url,{...opts,signal:AbortSignal.any([search.signal,opts.signal])}));
+      if (search.signal.aborted) return;
+      cache.set(id,{...result,time:Date.now()});
+    }
+    const n=result.files.length;
+    feedback.textContent=n ? `${n} ${n===1?'IPA':'IPAs'} found for “${query}”` : `No matching IPA found for “${query}” in recent releases. Try another name or owner/repository.`;
+    notice.hidden = !n;
+    result.files.forEach(render);
+  } catch(error) {
+    if (!search.signal.aborted) feedback.textContent=error.name==='Error' ? error.message : 'Could not reach GitHub. Check your connection and try again.';
+  }
+};
+</script>
+</body>
+</html>
